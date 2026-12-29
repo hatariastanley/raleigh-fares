@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="robots" content="noindex">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RDU fare board: where can we fly from Raleigh, and when?</title>
+  <meta name="description" content="Round-trip fares from Raleigh–Durham (RDU) to the US, Mexico and Canada for a family of five, with normal fares, seasons and school breaks.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f3a2d'/%3E%3Crect x='6' y='14' width='20' height='4' rx='2' fill='%23d9e7e0'/%3E%3Ccircle cx='12' cy='16' r='4' fill='%23e8a317'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/PublicSans-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to destinations</a>
+
+  <div class="page">
+    <div id="fixture-banner" class="banner-fixture" role="note" hidden></div>
+
+    <header class="masthead">
+      <div class="masthead-text">
+        <h1>Where can we fly from Raleigh, and when?</h1>
+        <p class="lede">Round-trip fares from Raleigh–Durham (RDU) to the US, Mexico and Canada, checked weekly for a family of five. Totals are for all five; per-person prices are shown beside them.</p>
+      </div>
+      <div class="status" aria-label="Fare data status">
+        <p class="status-line" id="fares-updated">Loading fares…</p>
+      </div>
+    </header>
+
+    <div id="notices" class="notices" role="status"></div>
+
+    <form class="controls" id="controls" role="search" aria-label="Search and filter destinations" novalidate>
+      <div class="controls-row controls-primary">
+        <div class="field field-search">
+          <label for="q">Search</label>
+          <input id="q" name="q" type="search" placeholder="City, state, country or airport code" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field field-sort">
+          <label for="sort">Sort by</label>
+          <select id="sort" name="sort">
+            <option value="discount">Biggest discount</option>
+            <option value="total">Lowest total for five</option>
+            <option value="city">City (A–Z)</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-quiet filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filter-panel" aria-label="Filters">Filters <span class="filters-count" id="filters-count" hidden></span></button>
+        <button type="button" class="btn btn-quiet clear-btn" id="clear-filters">Clear filters</button>
+      </div>
+
+      <div class="controls-row controls-filters" id="filter-panel">
+        <fieldset class="seg" id="country-seg">
+          <legend>Country</legend>
+          <div class="seg-options">
+            <label><input type="radio" name="country" value="" checked><span>All</span></label>
+            <label><input type="radio" name="country" value="US"><span>US</span></label>
+            <label><input type="radio" name="country" value="MX"><span>Mexico</span></label>
+            <label><input type="radio" name="country" value="CA"><span>Canada</span></label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="airline">Airline</label>
+          <select id="airline" name="airline">
+            <option value="">Any airline</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="trip">Trip type</label>
+          <select id="trip" name="trip">
+            <option value="">Any trip</option>
+          </select>
+        </div>
+
+        <div class="field field-max">
+          <label for="max">Max total for five</label>
+          <div class="money-input">
+            <span aria-hidden="true">$</span>
+            <input id="max" name="max" type="number" min="0" step="50" inputmode="numeric" placeholder="Any">
+          </div>
+        </div>
+
+        <div class="checks" role="group" aria-label="More filters">
+          <label class="check"><input type="checkbox" id="lowcost"><span>Low-cost airlines</span></label>
+          <label class="check"><input type="checkbox" id="nonstop"><span>Nonstop only</span></label>
+          <label class="check"><input type="checkbox" id="breaks"><span>School breaks only</span></label>
+          <label class="check"><input type="checkbox" id="below"><span>Below normal only</span></label>
+          <label class="check"><input type="checkbox" id="wish"><span>Wish list only</span></label>
+          <label class="check"><input type="checkbox" id="hide"><span>Hide places we've been</span></label>
+        </div>
+
+        <button type="button" class="btn btn-quiet panel-clear" id="clear-filters-panel">Clear filters</button>
+      </div>
+    </form>
+
+    <p id="storage-note" class="storage-note" hidden>Your browser isn't saving wish list or “been there” marks, so they'll reset when you close this page.</p>
+
+    <main id="main">
+      <div id="deals-row" class="deals-row">
+        <section id="no-school-deals" class="deals" aria-labelledby="no-school-title" hidden>
+          <h2 id="no-school-title">Trips that miss no school</h2>
+          <p class="deals-note">School-break trips below normal, up to five.</p>
+          <ul id="no-school-list" class="deals-list"></ul>
+        </section>
+        <section id="best-deals" class="deals" aria-labelledby="deals-title" hidden>
+          <h2 id="deals-title">Best deals right now</h2>
+          <p class="deals-note">The biggest discounts below normal in this view, up to five.</p>
+          <ul id="deals-list" class="deals-list"></ul>
+        </section>
+      </div>
+
+      <div class="results-bar">
+        <p id="result-count" class="result-count" aria-live="polite" tabindex="-1">Loading destinations…</p>
+        <div id="active-filters" class="active-filters" role="group" aria-label="Active filters"></div>
+      </div>
+
+      <div id="load-error" class="panel-error" hidden>
+        <h2>We couldn't load the fare data</h2>
+        <p id="load-error-text">The board reads its data from this site. Refresh to try again.</p>
+        <button type="button" class="btn" id="retry-load">Try again</button>
+      </div>
+
+      <div id="empty-state" class="empty-state" hidden>
+        <h2>No destinations match these filters</h2>
+        <p id="empty-detail">Try a different search, widen the price limit, or clear a filter.</p>
+        <button type="button" class="btn" id="empty-clear">Clear filters</button>
+      </div>
+
+      <div id="board-wrap">
+        <p class="legend" id="legend">
+          <span class="legend-item"><span class="swatch swatch-band" aria-hidden="true"></span>Typical range</span>
+          <span class="legend-item"><span class="swatch swatch-dot" aria-hidden="true"></span>Current fare</span>
+          <span class="legend-item"><span class="swatch swatch-dot-deal" aria-hidden="true"></span>Below normal</span>
+          <span class="legend-item"><span class="swatch swatch-tick" aria-hidden="true"></span>Average paid by all travelers</span>
+        </p>
+
+        <table class="board" id="board" role="table">
+          <caption class="sr-only">Round-trip fares from Raleigh–Durham (RDU) for a family of five: total for five, per-person fare, price scale, normal fare, discount and cheapest season</caption>
+          <colgroup>
+            <col class="c-dest">
+            <col class="c-total">
+            <col class="c-fare">
+            <col class="c-scale">
+            <col class="c-normal">
+            <col class="c-discount">
+            <col class="c-season">
+            <col class="c-more">
+          </colgroup>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader" class="col-dest">Destination</th>
+              <th scope="col" role="columnheader" class="col-total">Total for five</th>
+              <th scope="col" role="columnheader" class="col-fare">Fare per person</th>
+              <th scope="col" role="columnheader" class="col-scale">Price scale</th>
+              <th scope="col" role="columnheader" class="col-normal">Normal fare</th>
+              <th scope="col" role="columnheader" class="col-discount">Discount</th>
+              <th scope="col" role="columnheader" class="col-season">Cheapest season</th>
+              <th scope="col" role="columnheader" class="col-more"><span class="sr-only">Details</span></th>
+            </tr>
+          </thead>
+          <tbody id="rows" role="rowgroup"></tbody>
+        </table>
+      </div>
+
+      <section class="section" id="bag-fees" aria-labelledby="bag-fees-title">
+        <h2 id="bag-fees-title">What bags add</h2>
+        <p class="section-intro">Fares on this board don't include bags. Fees below are per bag or per person, each way unless the airline says otherwise. “For five” shows the cost for the whole family where the fee is a clear number.</p>
+        <div id="fees-wrap"></div>
+      </section>
+
+      <section class="section" id="school-breaks" aria-labelledby="breaks-title">
+        <h2 id="breaks-title">School breaks</h2>
+        <p class="section-intro">Wake County Public Schools, year-round calendar: <strong>Track 1</strong> through Thu Jun 3, 2027, then <strong>Track 4</strong> (single track, “Track 4 A”) from Fri Jul 30, 2027. A trip is marked “school break” only when no school days are missed; otherwise it says how many school days it misses.</p>
+        <ul id="breaks-list" class="breaks-list"></ul>
+      </section>
+
+      <section class="section notes" id="notes" aria-labelledby="notes-title">
+        <h2 id="notes-title">How to read this board</h2>
+        <dl class="notes-list">
+          <div>
+            <dt>Fares</dt>
+            <dd>Round trip, per person, taxes included, bags not included. The total for five is the quoted 5-passenger price when we have it; otherwise it is about 5 × the one-seat fare and marked “about”. When the total is quoted, the per-person figure is that quote ÷ 5. Per-person amounts are shown in whole dollars.</dd>
+          </div>
+          <div>
+            <dt>Normal fare</dt>
+            <dd>The route's typical price range from Google Flights price insights (midpoint), or the median of our own weekly checks once there are 8 or more, or “Not enough price history yet”. Normal is per person; the normal total for five is 5 × normal, shown next to the actual total.</dd>
+          </div>
+          <div>
+            <dt>Discount</dt>
+            <dd>How far the current fare is below normal, per person, and what that is for five. When the total is quoted, it compares the five-seat quote ÷ 5 with normal. Above normal is shown plainly, without the marigold deal colour.</dd>
+          </div>
+          <div>
+            <dt>Average paid</dt>
+            <dd>The average round trip paid by all travelers, including last-minute tickets, from the US DOT Consumer Airfare Report. It is context, not a discount benchmark.</dd>
+          </div>
+          <div>
+            <dt>Cheapest season</dt>
+            <dd>Each quarter is compared with the route's average fare over the last 12 published quarters (US DOT). “10% below average” is cheaper than usual; quarterly data can't pick a single month.</dd>
+          </div>
+          <div>
+            <dt>School days</dt>
+            <dd>Wake County year-round calendar: Track 1 through Jun 3, 2027, then Track 4 from Jul 30, 2027. A trip is marked “school break” only when no Wake County school days are missed. Otherwise it says how many school days it misses.</dd>
+          </div>
+          <div>
+            <dt>Breeze starting fares</dt>
+            <dd>Breeze's public route pages list one-way “from” fares per person with no bags included. They are not round-trip prices and may not be available on your dates.</dd>
+          </div>
+          <div>
+            <dt>Price history</dt>
+            <dd>Each trip is charted on its own by total for five, using Google's daily price history plus our own check days. Different trips are never joined into one line, and the chart says in words whether today is lower or higher than the two-month average.</dd>
+          </div>
+          <div>
+            <dt>Best deals right now</dt>
+            <dd>The five biggest discounts below normal in the current view, with the saving for five and whether the trip misses school.</dd>
+          </div>
+        </dl>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p id="footer-source"></p>
+    </footer>
+  </div>
+</body>
+</html>
